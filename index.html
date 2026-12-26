@@ -2774,16 +2774,16 @@ window.__jumpTo = function(y){ window.scrollTo(0, y); };   // Lenis 沒起來時
     border-radius: 999px;
     border: 1px solid rgba(212, 162, 83, 0.25);
     background: rgba(11, 13, 18, 0.75);
-    color: rgba(242, 231, 211, 0.82);
+    color: rgba(242, 231, 211, 0.9) !important;
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
   }
-  .kres-pill:hover { border-color: #F3CD82; color: #F3CD82; }
+  .kres-pill:hover { border-color: #F3CD82; color: #F3CD82 !important; }
   .kres-pill.active {
     background: linear-gradient(135deg, #F3CD82, #D4A253);
-    color: #0B0D12;
+    color: #0B0D12 !important;
     border-color: transparent;
     font-weight: 700;
   }
@@ -9690,5 +9690,23 @@ Wildberry Waldbeere</p></article><article class="king-item-card is-hidden" data-
 })();
 </script>
 
+<script id="king-wallhow-guard">
+(function () {
+  const stageWrap = document.getElementById('stageWrap');
+  const wallHow = document.getElementById('wallHow');
+  if (!stageWrap || !wallHow) return;
+  const io = new IntersectionObserver((entries) => {
+    const vis = entries[0].isIntersecting;
+    if (!vis) {
+      wallHow.style.setProperty('opacity', '0', 'important');
+      wallHow.style.setProperty('pointer-events', 'none', 'important');
+    } else {
+      wallHow.style.removeProperty('opacity');
+      wallHow.style.removeProperty('pointer-events');
+    }
+  }, { threshold: 0.08 });
+  io.observe(stageWrap);
+})();
+</script>
 </body>
 </html>
