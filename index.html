@@ -2838,6 +2838,97 @@ window.__jumpTo = function(y){ window.scrollTo(0, y); };   // Lenis 沒起來時
   }
 </style>
 
+<style id="king-cal-styles">
+  .kres-date-trigger {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(212, 162, 83, 0.3);
+    background: rgba(11, 13, 18, 0.85);
+    color: #F6EFE2;
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .kres-date-trigger:hover { border-color: #F3CD82; background: rgba(212, 162, 83, 0.08); }
+  .kres-cal {
+    display: none;
+    margin-top: 10px;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(11, 13, 18, 0.96);
+    border: 1px solid rgba(212, 162, 83, 0.35);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  }
+  .kres-cal.open { display: block; }
+  .kres-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .kres-cal-month {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #F3CD82;
+    letter-spacing: 0.04em;
+  }
+  .kres-cal-nav {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 162, 83, 0.3);
+    background: rgba(212, 162, 83, 0.1);
+    color: #F3CD82;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .kres-cal-nav:hover { background: #D4A253; color: #0B0D12; }
+  .kres-cal-wd, .kres-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+  }
+  .kres-cal-wd span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: rgba(212, 162, 83, 0.75);
+    padding-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .kres-cal-day {
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #F2E7D3;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .kres-cal-day:hover:not(:disabled) {
+    background: rgba(212, 162, 83, 0.16);
+    border-color: rgba(212, 162, 83, 0.45);
+  }
+  .kres-cal-day.today { border-color: rgba(212, 162, 83, 0.55); color: #F3CD82; }
+  .kres-cal-day.selected {
+    background: linear-gradient(135deg, #F3CD82, #D4A253);
+    color: #0B0D12;
+    font-weight: 800;
+    border-color: transparent;
+  }
+  .kres-cal-day:disabled {
+    color: rgba(242, 231, 211, 0.2);
+    cursor: not-allowed;
+  }
+</style>
 </head>
 <body>
 
