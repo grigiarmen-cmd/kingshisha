@@ -2741,6 +2741,13 @@ window.__jumpTo = function(y){ window.scrollTo(0, y); };   // Lenis 沒起來時
     transition: border-color 0.2s ease;
   }
   .kres-input:focus, .kres-select:focus { border-color: #F3CD82; }
+  .kres-input:-webkit-autofill,
+  .kres-input:-webkit-autofill:hover,
+  .kres-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #F6EFE2 !important;
+    -webkit-box-shadow: 0 0 0 1000px #0b0d12 inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
   .kres-stepper {
     display: flex;
     align-items: center;
@@ -3185,12 +3192,18 @@ window.__jumpTo = function(y){ window.scrollTo(0, y); };   // Lenis 沒起來時
 
   @media (max-width: 480px) {
     .kres-backdrop {
-      padding: 10px !important;
+      padding: 14px 10px 28px !important;
+      align-items: flex-start !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-y !important;
     }
     .kres-card {
-      padding: 20px 16px !important;
+      padding: 20px 16px 26px !important;
       border-radius: 18px !important;
-      max-height: 92dvh !important;
+      max-height: none !important;
+      overflow-y: visible !important;
+      touch-action: pan-y !important;
     }
     .kres-title {
       font-size: 1.65rem !important;
@@ -9670,8 +9683,8 @@ Wildberry Waldbeere</p></article><article class="king-item-card is-hidden" data-
 })();
 </script>
 
-<div class="kres-backdrop" id="kingReserveModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="kresTitle">
-  <div class="kres-card">
+<div class="kres-backdrop" id="kingReserveModal" data-lenis-prevent data-lenis-prevent-touch aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="kresTitle">
+  <div class="kres-card" data-lenis-prevent data-lenis-prevent-touch>
     <button type="button" class="kres-close" id="kresCloseBtn" aria-label="Schließen">✕</button>
     <p class="kres-eyebrow">KING SHISHA LOUNGE · SCHLESWIG</p>
     <h3 class="kres-title" id="kresTitle">Tisch reservieren</h3>
