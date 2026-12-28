@@ -5,24 +5,17 @@ function getSecret() {
   return process.env.TOKEN_SECRET || "king-shisha-fallback-secret-change-me";
 }
 
-function signPayload(obj) {
-  const data = Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");
-  const sig = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
-  return `${data}.${sig}`;
+function signCompact(parts) {
+  const raw = parts.join("|");
+  return crypto.createHmac("sha256", getSecret()).update(raw).digest("hex").slice(0, 20);
 }
 
-function verifyPayload(token) {
-  if (!token || !token.includes(".")) return null;
-  const [data, sig] = token.split(".");
-  const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
+function verifyCompact(parts, sig) {
+  if (!sig) return false;
+  const expected = signCompact(parts);
   const a = Buffer.from(expected, "utf8");
   const b = Buffer.from(String(sig), "utf8");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  try {
-    return JSON.parse(Buffer.from(data, "base64url").toString("utf8"));
-  } catch {
-    return null;
-  }
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function createTransporter() {
@@ -54,7 +47,7 @@ function emailShell(title, bodyHtml) {
     <h1 style="margin:0 0 18px;font-size:24px;color:#f3cd82;">${title}</h1>
     ${bodyHtml}
     <div style="margin-top:26px;padding-top:16px;border-top:1px solid rgba(212,162,83,0.25);font-size:12px;color:#a59d8e;">
-      12-14 Domziegelhof, 24837 Schleswig · Do–Sa ab 18:00 Uhr · @kingslounge.official
+      12-14 Domziegelhof, 24837 Schleswig · Do–Sa ab 18:00 Uhr · Instagram: @kingslounge.official
     </div>
   </div>
 </body></html>`;
@@ -75,4 +68,4 @@ function statusPage(title, message, isOk) {
 </body></html>`;
 }
 
-module.exports = { signPayload, verifyPayload, createTransporter, esc, emailShell, statusPage };
+module.exports = { signCompact, verifyCompact, createTransporter, esc, emailShell, statusPage };

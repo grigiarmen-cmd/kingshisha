@@ -1,4 +1,4 @@
-const { signPayload, createTransporter, esc, emailShell } = require("./_lib/mail");
+const { signCompact, createTransporter, esc, emailShell } = require("./_lib/mail");
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -51,19 +51,35 @@ module.exports = async (req, res) => {
     const host = req.headers["x-forwarded-host"] || req.headers.host;
     const baseUrl = process.env.BASE_URL || `${proto}://${host}`;
 
-    const basePayload = { id, name, email, date, time, guests, area, flavor };
-    const confirmToken = signPayload({ ...basePayload, action: "confirm" });
-    const rejectToken = signPayload({ ...basePayload, action: "reject" });
+    const common = [id, name, email, date, time, guests, area, flavor];
+    const sigConfirm = signCompact([...common, "c"]);
+    const sigReject = signCompact([...common, "r"]);
 
-    const confirmUrl = `${baseUrl}/api/reserve/action?token=${encodeURIComponent(confirmToken)}`;
-    const rejectUrl = `${baseUrl}/api/reserve/action?token=${encodeURIComponent(rejectToken)}`;
+    const qsBase = new URLSearchParams({
+      id,
+      n: name,
+      e: email,
+      d: date,
+      t: time,
+      g: guests,
+      ar: area,
+      f: flavor,
+    }).toString();
+
+    const confirmUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=c&s=${sigConfirm}`;
+    const rejectUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=r&s=${sigReject}`;
     const ownerEmail = process.env.OWNER_EMAIL || process.env.SMTP_USER;
 
+    // 1. Mail to Lounge Owner
     await transporter.sendMail({
       from: `"KING SHISHA LOUNGE" <${process.env.SMTP_USER}>`,
       to: ownerEmail,
-      replyTo: email,
       subject: `Neue Reservierung ${id}: ${name} (${guests}, ${date} ${time})`,
+      text:
+        `Neue Reservierungsanfrage (${id})\n\n` +
+        `Name: ${name}\nGäste: ${guests}\nDatum & Zeit: ${date} um ${time} Uhr\n` +
+        `Bereich: ${area}\nWunsch-Shisha: ${flavor}\nTelefon: ${phone}\nE-Mail: ${email}\n\n` +
+        `Bestätigen: ${confirmUrl}\n\nAblehnen: ${rejectUrl}\n`,
       html: emailShell(
         `Neue Reservierungsanfrage (${esc(id)})`,
         `<table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.7;">
@@ -76,16 +92,22 @@ module.exports = async (req, res) => {
           <tr><td style="color:#d4a253;">E-Mail:</td><td>${esc(email)}</td></tr>
         </table>
         <div style="margin-top:24px;">
-          <a href="${confirmUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#22c55e;color:#08120c;font-weight:700;text-decoration:none;margin-right:10px;">✓ Bestätigen</a>
-          <a href="${rejectUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#ef4444;color:#ffffff;font-weight:700;text-decoration:none;">✕ Ablehnen</a>
+          <a href="${confirmUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#22c55e;color:#08120c;font-weight:700;text-decoration:none;margin-right:10px;">Bestätigen</a>
+          <a href="${rejectUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#ef4444;color:#ffffff;font-weight:700;text-decoration:none;">Ablehnen</a>
         </div>`
       ),
     });
 
+    // 2. Initial receipt to Customer (only if customer email differs or always)
     await transporter.sendMail({
       from: `"KING SHISHA LOUNGE" <${process.env.SMTP_USER}>`,
       to: email,
       subject: `Deine Reservierungsanfrage ${id} — KING SHISHA LOUNGE`,
+      text:
+        `Hallo ${name},\n\n` +
+        `vielen Dank für deine Anfrage (${id}) für ${guests} (${area}) am ${date} um ${time} Uhr.\n` +
+        `Wir prüfen kurz die Verfügbarkeit und senden dir gleich deine Bestätigung per E-Mail!\n\n` +
+        `KING SHISHA LOUNGE · 12-14 Domziegelhof, 24837 Schleswig`,
       html: emailShell(
         "Anfrage eingegangen",
         `<p style="font-size:15px;line-height:1.6;">Hallo <strong>${esc(name)}</strong>,</p>
@@ -99,6 +121,6 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true, id, mailSent: true });
   } catch (err) {
     console.error("Vercel reserve error:", err);
-    return res.status(500).json({ ok: false, error: "Serverfehler beim Senden der E-Mail." });
+    return res.status(500).json({ ok: false, error: "Serverfehler beim Senden der E-Mail.", detail: err.message });
   }
 };
