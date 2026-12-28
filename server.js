@@ -168,6 +168,7 @@ const server = http.createServer(async (req, res) => {
         const phone = String(data.phone || "").trim();
         const email = String(data.email || "").trim();
         const date = String(data.date || "").trim();
+        const dateIso = String(data.dateIso || "").trim();
         const time = String(data.time || "").trim();
         const guests = String(data.guests || "").trim();
         const area = String(data.area || "Main Lounge").trim();
@@ -176,6 +177,23 @@ const server = http.createServer(async (req, res) => {
         if (!name || !phone || !email || !date || !time) {
           res.writeHead(400, { "Content-Type": "application/json" });
           return res.end(JSON.stringify({ ok: false, error: "Bitte alle Pflichtfelder inkl. E-Mail ausfüllen." }));
+        }
+
+        // Enforce opening hours: Do (4), Fr (5), Sa (6), from 18:00 (or 00:00-02:00 late night)
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+          const [yy, mm, dd] = dateIso.split("-").map(Number);
+          const wd = new Date(yy, mm - 1, dd).getDay();
+          if (![4, 5, 6].includes(wd)) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ ok: false, error: "Wir haben nur Do–Sa ab 18:00 Uhr geöffnet (Mo–Mi & So Ruhetag)." }));
+          }
+        }
+        if (/^\d{2}:\d{2}$/.test(time)) {
+          const [hh] = time.split(":").map(Number);
+          if (hh >= 3 && hh < 18) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({ ok: false, error: "Reservierungen sind erst ab 18:00 Uhr möglich." }));
+          }
         }
 
         const id = "KING-" + Math.floor(1000 + Math.random() * 9000);
