@@ -1,4 +1,9 @@
 backup-simple.html
 assets/blue-hookah.glb
+.env
+.env.*
+!.env.example
+node_modules/
+data/
 .DS_Store
 Thumbs.db

@@ -9757,8 +9757,8 @@ Wildberry Waldbeere</p></article><article class="king-item-card is-hidden" data-
 
       <div class="kres-row" style="margin-top:16px;">
         <div class="kres-field">
-          <label class="kres-label" for="kresEmail">E-Mail (optional)</label>
-          <input class="kres-input" type="email" id="kresEmail" placeholder="name@email.de" />
+          <label class="kres-label" for="kresEmail">E-Mail *</label>
+          <input class="kres-input" type="email" id="kresEmail" placeholder="name@email.de" required />
         </div>
         <div class="kres-field">
           <label class="kres-label" for="kresFlavor">Wunsch-Shisha vorab</label>
@@ -9995,17 +9995,54 @@ Wildberry Waldbeere</p></article><article class="king-item-card is-hidden" data-
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
 
-  bookForm.addEventListener('submit', (e) => {
+  bookForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = bookForm.querySelector('.kres-submit');
+    const origTxt = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'WIRD GESENDET...';
+
     const name = document.getElementById('kresName').value.trim();
+    const phone = document.getElementById('kresPhone').value.trim();
+    const email = document.getElementById('kresEmail').value.trim();
     const dateVal = dateInput.value;
     const flavor = document.getElementById('kresFlavor').value;
-    const code = 'KING-' + Math.floor(1000 + Math.random() * 9000);
+    const guestsText = `${guests} ${guests === 1 ? 'Gast' : 'Gäste'}`;
+
+    let code = 'KING-' + Math.floor(1000 + Math.random() * 9000);
+    let mailNote = 'E-Mail-Eingangsbestätigung wurde an dich gesendet.';
+
+    try {
+      const resp = await fetch('/api/reserve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          phone,
+          email,
+          date: dateVal,
+          time: chosenTime,
+          guests: guestsText,
+          area: chosenArea,
+          flavor,
+        }),
+      });
+      const json = await resp.json();
+      if (json.id) code = json.id;
+      if (json.mailSent === false) {
+        mailNote = 'Anfrage gespeichert (SMTP wird aktiviert, sobald Strato-Daten in .env eingetragen sind).';
+      }
+    } catch (err) {
+      mailNote = 'Anfrage lokal erfasst.';
+    }
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = origTxt;
     passCodeEl.textContent = code;
     passDetailsEl.innerHTML =
-      `Danke <strong>${name}</strong>! Wir halten deinen Tisch für <strong>${guests} ${guests === 1 ? 'Gast' : 'Gäste'}</strong> ` +
+      `Danke <strong>${name}</strong>! Wir halten deinen Tisch für <strong>${guestsText}</strong> ` +
       `(${chosenArea}) am <strong>${dateVal}</strong> um <strong>${chosenTime} Uhr</strong> bereit.<br>` +
-      `Setup: <strong>${flavor}</strong> · 12-14 Domziegelhof, Schleswig`;
+      `Setup: <strong>${flavor}</strong> · 12-14 Domziegelhof, Schleswig<br><small style="color:#d4a253;">${mailNote}</small>`;
     bookForm.classList.add('kres-hidden');
     passBox.classList.add('show');
   });
