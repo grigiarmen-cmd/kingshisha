@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const path = require("path");
+const fs = require("fs");
 const nodemailer = require("nodemailer");
 
 function getSecret() {
@@ -31,6 +33,18 @@ function createTransporter() {
   });
 }
 
+function getLogoAttachment() {
+  const logoPath = path.join(process.cwd(), "assets", "king-logo.png");
+  if (!fs.existsSync(logoPath)) return [];
+  return [
+    {
+      filename: "king-logo.png",
+      path: logoPath,
+      cid: "king-logo@kingshisha",
+    },
+  ];
+}
+
 function esc(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -39,18 +53,48 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function emailShell(title, bodyHtml) {
+function detailRow(label, value, isLast) {
+  const border = isLast ? "" : "border-bottom:1px solid rgba(212,162,83,0.16);";
+  return `
+    <tr>
+      <td style="padding:11px 14px;${border}color:#d4a253;font-size:13px;font-weight:600;width:135px;vertical-align:top;">${esc(label)}:</td>
+      <td style="padding:11px 14px;${border}color:#f6efe2;font-size:13px;font-weight:600;text-align:right;vertical-align:top;">${value}</td>
+    </tr>`;
+}
+
+function emailShell({ title, badge, bodyHtml }) {
   return `<!DOCTYPE html>
-<html lang="de"><body style="margin:0;padding:24px;background:#0b0d12;color:#f2e7d3;font-family:Arial,Helvetica,sans-serif;">
-  <div style="max-width:580px;margin:0 auto;background:#121621;border:1px solid #d4a253;border-radius:16px;padding:28px;">
-    <div style="font-size:11px;letter-spacing:0.2em;color:#d4a253;text-transform:uppercase;margin-bottom:6px;">KING SHISHA LOUNGE · SCHLESWIG</div>
-    <h1 style="margin:0 0 18px;font-size:24px;color:#f3cd82;">${title}</h1>
-    ${bodyHtml}
-    <div style="margin-top:26px;padding-top:16px;border-top:1px solid rgba(212,162,83,0.25);font-size:12px;color:#a59d8e;">
-      12-14 Domziegelhof, 24837 Schleswig · Do–Sa ab 18:00 Uhr · Instagram: @kingslounge.official
-    </div>
-  </div>
-</body></html>`;
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:28px 14px;background-color:#07090d;color:#f2e7d3;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#0f131c;background-image:linear-gradient(170deg,#151a27 0%,#0b0d12 100%);border:1px solid #d4a253;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:32px 26px 22px;text-align:center;">
+        <img src="cid:king-logo@kingshisha" alt="KING SHISHA LOUNGE" width="74" height="74" style="display:block;margin:0 auto 14px;width:74px;height:74px;border-radius:50%;border:2px solid #d4a253;object-fit:cover;" />
+        <div style="font-size:10px;font-weight:700;letter-spacing:0.24em;color:#d4a253;text-transform:uppercase;margin-bottom:8px;">KING SHISHA LOUNGE · SCHLESWIG</div>
+        <h1 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;color:#f3cd82;line-height:1.15;">${esc(title)}</h1>
+        ${badge ? `<div style="display:inline-block;padding:6px 18px;border-radius:999px;background-color:#0b0d12;border:1px solid #d4a253;color:#f3cd82;font-size:13px;font-weight:700;letter-spacing:0.12em;">#${esc(badge)}</div>` : ""}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 26px;"><div style="height:1px;background-color:rgba(212,162,83,0.35);"></div></td>
+    </tr>
+    <tr>
+      <td style="padding:24px 26px 28px;">
+        ${bodyHtml}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 26px 24px;text-align:center;">
+        <div style="height:1px;background-color:rgba(212,162,83,0.2);margin-bottom:16px;"></div>
+        <div style="font-size:11px;color:#9b9282;line-height:1.6;">
+          12-14 Domziegelhof, 24837 Schleswig · Do–Sa ab 18:00 Uhr · @kingslounge.official
+        </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 function statusPage(title, message, isOk) {
@@ -68,4 +112,4 @@ function statusPage(title, message, isOk) {
 </body></html>`;
 }
 
-module.exports = { signCompact, verifyCompact, createTransporter, esc, emailShell, statusPage };
+module.exports = { signCompact, verifyCompact, createTransporter, getLogoAttachment, esc, detailRow, emailShell, statusPage };

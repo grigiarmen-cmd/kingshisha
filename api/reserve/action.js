@@ -1,4 +1,4 @@
-const { verifyCompact, createTransporter, esc, emailShell, statusPage } = require("../_lib/mail");
+const { verifyCompact, createTransporter, getLogoAttachment, esc, detailRow, emailShell, statusPage } = require("../_lib/mail");
 
 module.exports = async (req, res) => {
   const q = req.query || {};
@@ -21,51 +21,59 @@ module.exports = async (req, res) => {
 
   const isConfirm = action === "c";
   const transporter = createTransporter();
+  const attachments = getLogoAttachment();
+
   if (transporter) {
     try {
       if (isConfirm) {
         await transporter.sendMail({
           from: `"KING SHISHA LOUNGE" <${process.env.SMTP_USER}>`,
           to: email,
-          subject: `Reservierung bestätigt (${id}) — KING SHISHA LOUNGE`,
+          subject: `✓ Reservierung bestätigt (#${id}) — KING SHISHA LOUNGE`,
+          attachments,
           text:
             `Hallo ${name},\n\n` +
-            `deine Reservierung (${id}) ist bestätigt!\n` +
+            `deine Reservierung (#${id}) ist bestätigt!\n` +
             `Datum & Zeit: ${date} um ${time} Uhr\nPersonen: ${guests} (${area})\nSetup: ${flavor}\n` +
             `Adresse: 12-14 Domziegelhof, 24837 Schleswig\n\nWir freuen uns auf euch!`,
-          html: emailShell(
-            "Dein Tisch ist bestätigt!",
-            `<p style="font-size:15px;line-height:1.6;">Hallo <strong>${esc(name)}</strong>,</p>
-            <p style="font-size:14px;line-height:1.6;color:#d8ceb8;">
-              wir freuen uns auf euch! Deine Reservierung (<strong>${esc(id)}</strong>) ist hiermit <strong>verbindlich bestätigt</strong>:
-            </p>
-            <p style="font-size:14px;line-height:1.7;background:#0b0d12;padding:14px;border-radius:10px;border:1px solid rgba(212,162,83,0.3);">
-              <strong>Datum &amp; Zeit:</strong> ${esc(date)} um ${esc(time)} Uhr<br>
-              <strong>Personen:</strong> ${esc(guests)} (${esc(area)})<br>
-              <strong>Setup:</strong> ${esc(flavor)}<br>
-              <strong>Adresse:</strong> 12-14 Domziegelhof, 24837 Schleswig
-            </p>`
-          ),
+          html: emailShell({
+            title: "Dein Tisch ist bestätigt!",
+            badge: id,
+            bodyHtml: `
+              <p style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#d8ceb8;text-align:center;">
+                Hallo <strong style="color:#f6efe2;">${esc(name)}</strong>, wir freuen uns auf euch! Deine Reservierung ist hiermit <strong style="color:#4ade80;">verbindlich bestätigt</strong>.
+              </p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b0d12;border:1px solid rgba(212,162,83,0.48);border-radius:14px;overflow:hidden;">
+                ${detailRow("Datum & Zeit", `${esc(date)} · ${esc(time)} Uhr`, false)}
+                ${detailRow("Personen", `${esc(guests)} · ${esc(area)}`, false)}
+                ${detailRow("Setup", esc(flavor), false)}
+                ${detailRow("Adresse", "12-14 Domziegelhof, 24837 Schleswig", true)}
+              </table>
+            `,
+          }),
         });
       } else {
         await transporter.sendMail({
           from: `"KING SHISHA LOUNGE" <${process.env.SMTP_USER}>`,
           to: email,
-          subject: `Update zu deiner Anfrage (${id}) — KING SHISHA LOUNGE`,
+          subject: `Update zu deiner Anfrage (#${id}) — KING SHISHA LOUNGE`,
+          attachments,
           text:
             `Hallo ${name},\n\n` +
-            `leider sind für ${date} um ${time} Uhr aktuell alle Tische belegt, sodass wir deine Anfrage (${id}) diesmal nicht bestätigen können.\n` +
+            `leider sind für ${date} um ${time} Uhr aktuell alle Tische belegt, sodass wir deine Anfrage (#${id}) diesmal nicht bestätigen können.\n` +
             `Schreib uns gerne auf Instagram (@kingslounge.official), dann finden wir direkt eine andere Uhrzeit!`,
-          html: emailShell(
-            "Leider ausgebucht",
-            `<p style="font-size:15px;line-height:1.6;">Hallo <strong>${esc(name)}</strong>,</p>
-            <p style="font-size:14px;line-height:1.6;color:#d8ceb8;">
-              leider sind für <strong>${esc(date)}</strong> um <strong>${esc(time)} Uhr</strong> aktuell alle Tische belegt, sodass wir deine Anfrage (<strong>${esc(id)}</strong>) diesmal nicht bestätigen können.
-            </p>
-            <p style="font-size:14px;line-height:1.6;color:#d8ceb8;">
-              Schreib uns gerne kurz auf Instagram (<strong>@kingslounge.official</strong>), dann finden wir direkt eine andere Uhrzeit für euch!
-            </p>`
-          ),
+          html: emailShell({
+            title: "Leider ausgebucht",
+            badge: id,
+            bodyHtml: `
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#d8ceb8;text-align:center;">
+                Hallo <strong style="color:#f6efe2;">${esc(name)}</strong>, leider sind für <strong style="color:#f6efe2;">${esc(date)}</strong> um <strong style="color:#f6efe2;">${esc(time)} Uhr</strong> aktuell alle Tische belegt.
+              </p>
+              <p style="margin:0;font-size:14px;line-height:1.65;color:#d8ceb8;text-align:center;">
+                Schreib uns gerne kurz auf Instagram (<strong style="color:#f3cd82;">@kingslounge.official</strong>), dann finden wir direkt eine andere Uhrzeit für euch!
+              </p>
+            `,
+          }),
         });
       }
     } catch (err) {
