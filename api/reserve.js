@@ -48,27 +48,47 @@ module.exports = async (req, res) => {
     }
 
     const proto = req.headers["x-forwarded-proto"] || "https";
-    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const host = req.headers["x-forwarded-host"] || req.headers.host || "";
     const baseUrl = process.env.BASE_URL || `${proto}://${host}`;
+    const isVercelDefaultDomain = baseUrl.includes(".vercel.app");
 
-    const common = [id, name, email, date, time, guests, area, flavor];
-    const sigConfirm = signCompact([...common, "c"]);
-    const sigReject = signCompact([...common, "r"]);
-
-    const qsBase = new URLSearchParams({
-      id,
-      n: name,
-      e: email,
-      d: date,
-      t: time,
-      g: guests,
-      ar: area,
-      f: flavor,
-    }).toString();
-
-    const confirmUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=c&s=${sigConfirm}`;
-    const rejectUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=r&s=${sigReject}`;
     const ownerEmail = process.env.OWNER_EMAIL || process.env.SMTP_USER;
+
+    let actionButtonsHtml = "";
+    let actionText = "";
+
+    if (!isVercelDefaultDomain) {
+      const common = [id, name, email, date, time, guests, area, flavor];
+      const sigConfirm = signCompact([...common, "c"]);
+      const sigReject = signCompact([...common, "r"]);
+      const qsBase = new URLSearchParams({
+        id, n: name, e: email, d: date, t: time, g: guests, ar: area, f: flavor,
+      }).toString();
+      const confirmUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=c&s=${sigConfirm}`;
+      const rejectUrl = `${baseUrl}/api/reserve/action?${qsBase}&a=r&s=${sigReject}`;
+      actionButtonsHtml = `
+        <div style="margin-top:24px;">
+          <a href="${confirmUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#22c55e;color:#08120c;font-weight:700;text-decoration:none;margin-right:10px;">Bestätigen</a>
+          <a href="${rejectUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#ef4444;color:#ffffff;font-weight:700;text-decoration:none;">Ablehnen</a>
+        </div>`;
+      actionText = `\nBestätigen: ${confirmUrl}\nAblehnen: ${rejectUrl}\n`;
+    } else {
+      // Strato blocks *.vercel.app URLs (550 B-URL), so use 1-tap mailto: buttons until custom domain is connected
+      const confirmSubject = encodeURIComponent(`Reservierung bestätigt (${id}) — KING SHISHA LOUNGE`);
+      const confirmBody = encodeURIComponent(
+        `Hallo ${name},\n\nwir freuen uns auf euch! Deine Reservierung (${id}) für ${guests} (${area}) am ${date} um ${time} Uhr ist hiermit bestätigt.\nSetup: ${flavor}\nAdresse: 12-14 Domziegelhof, 24837 Schleswig\n\nBis bald!\nKING SHISHA LOUNGE`
+      );
+      const rejectSubject = encodeURIComponent(`Update zu deiner Anfrage (${id}) — KING SHISHA LOUNGE`);
+      const rejectBody = encodeURIComponent(
+        `Hallo ${name},\n\nleider sind für ${date} um ${time} Uhr aktuell alle Tische belegt, sodass wir deine Anfrage (${id}) diesmal nicht bestätigen können.\nSchreib uns gerne auf Instagram (@kingslounge.official), dann finden wir direkt eine andere Uhrzeit!\n\nKING SHISHA LOUNGE`
+      );
+      actionButtonsHtml = `
+        <div style="margin-top:24px;">
+          <a href="mailto:${esc(email)}?subject=${confirmSubject}&body=${confirmBody}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#22c55e;color:#08120c;font-weight:700;text-decoration:none;margin-right:10px;">✓ Bestätigen (Antwort-Mail)</a>
+          <a href="mailto:${esc(email)}?subject=${rejectSubject}&body=${rejectBody}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#ef4444;color:#ffffff;font-weight:700;text-decoration:none;">✕ Ablehnen (Antwort-Mail)</a>
+        </div>`;
+      actionText = `\nZum Bestätigen oder Ablehnen einfach auf diese Mail antworten (Kunde: ${email}).\n`;
+    }
 
     // 1. Mail to Lounge Owner
     await transporter.sendMail({
@@ -78,8 +98,8 @@ module.exports = async (req, res) => {
       text:
         `Neue Reservierungsanfrage (${id})\n\n` +
         `Name: ${name}\nGäste: ${guests}\nDatum & Zeit: ${date} um ${time} Uhr\n` +
-        `Bereich: ${area}\nWunsch-Shisha: ${flavor}\nTelefon: ${phone}\nE-Mail: ${email}\n\n` +
-        `Bestätigen: ${confirmUrl}\n\nAblehnen: ${rejectUrl}\n`,
+        `Bereich: ${area}\nWunsch-Shisha: ${flavor}\nTelefon: ${phone}\nE-Mail: ${email}\n` +
+        actionText,
       html: emailShell(
         `Neue Reservierungsanfrage (${esc(id)})`,
         `<table style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.7;">
@@ -91,14 +111,11 @@ module.exports = async (req, res) => {
           <tr><td style="color:#d4a253;">Telefon:</td><td>${esc(phone)}</td></tr>
           <tr><td style="color:#d4a253;">E-Mail:</td><td>${esc(email)}</td></tr>
         </table>
-        <div style="margin-top:24px;">
-          <a href="${confirmUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#22c55e;color:#08120c;font-weight:700;text-decoration:none;margin-right:10px;">Bestätigen</a>
-          <a href="${rejectUrl}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#ef4444;color:#ffffff;font-weight:700;text-decoration:none;">Ablehnen</a>
-        </div>`
+        ${actionButtonsHtml}`
       ),
     });
 
-    // 2. Initial receipt to Customer (only if customer email differs or always)
+    // 2. Initial receipt to Customer
     await transporter.sendMail({
       from: `"KING SHISHA LOUNGE" <${process.env.SMTP_USER}>`,
       to: email,
